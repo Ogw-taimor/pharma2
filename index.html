@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pharmacology Quiz</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f7f8fa;color:#1a1d23;min-height:100vh;padding:2rem 1rem}
+.container{max-width:760px;margin:0 auto}
+h1{font-size:1.4rem;font-weight:600;text-align:center;margin-bottom:1.5rem;color:#1a1d23}
+.tabs{display:flex;gap:0;margin-bottom:1.5rem;border:1px solid #e4e7ec;border-radius:12px;overflow:hidden;background:#f1f3f5}
+.tab{flex:1;padding:10px 16px;font-size:13px;font-weight:500;border:none;background:transparent;cursor:pointer;color:#6b7280;font-family:inherit;transition:all .15s}
+.tab.active{background:#fff;color:#1a1d23;box-shadow:inset 0 -2px 0 #378ADD}
+.top-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#fff;border-radius:12px;border:1px solid #e4e7ec;margin-bottom:1.25rem;flex-wrap:wrap}
+.top-bar select{flex:1;min-width:150px;font-size:13px;padding:5px 8px;border-radius:8px;border:1px solid #e4e7ec;background:#fff;color:#1a1d23;font-family:inherit}
+.stats{display:flex;gap:10px}
+.stat{font-size:12px;color:#6b7280}
+.stat b{color:#1a1d23}
+.prog-wrap{flex:1;min-width:60px;height:4px;background:#e4e7ec;border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;background:#378ADD;border-radius:99px;transition:width .3s;width:0%}
+.q-card{background:#fff;border:1px solid #e4e7ec;border-radius:12px;padding:1.1rem 1.25rem;margin-bottom:.85rem}
+.q-top{display:flex;gap:10px;margin-bottom:.9rem}
+.q-badge{flex-shrink:0;width:24px;height:24px;border-radius:5px;background:#e6f1fb;color:#185FA5;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500}
+.q-text{font-size:13.5px;font-weight:500;color:#1a1d23;line-height:1.5}
+.opts{display:flex;flex-direction:column;gap:5px}
+.opt{display:flex;align-items:flex-start;gap:8px;padding:7px 11px;border:1px solid #e4e7ec;border-radius:8px;cursor:pointer;background:transparent;text-align:left;width:100%;color:#1a1d23;font-family:inherit;font-size:13px;transition:border-color .15s,background .15s;line-height:1.4}
+.opt:hover:not([disabled]){border-color:#378ADD;background:#e6f1fb}
+.opt-key{flex-shrink:0;width:19px;height:19px;border-radius:50%;border:1px solid #d1d5db;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:#6b7280;margin-top:1px}
+.opt-txt{flex:1}
+.opt.s-correct{border-color:#9FE1CB;background:#E1F5EE}
+.opt.s-correct .opt-key{background:#1D9E75;border-color:#1D9E75;color:#fff}
+.opt.s-wrong{border-color:#fecaca;background:#fef2f2}
+.opt.s-wrong .opt-key{background:#E24B4A;border-color:#E24B4A;color:#fff}
+.opt.s-reveal{border-color:#FAC775;background:#FAEEDA}
+.opt.s-reveal .opt-key{background:#EF9F27;border-color:#EF9F27;color:#fff}
+.opt:disabled{cursor:default}
+.fb{margin-top:7px;padding:5px 9px;border-radius:5px;font-size:12px;font-weight:500;display:none}
+.fb.show{display:block}
+.fb.ok{background:#E1F5EE;color:#0F6E56}
+.fb.bad{background:#fef2f2;color:#A32D2D}
+.sec-title{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#6b7280;margin:1.5rem 0 .65rem;padding-bottom:5px;border-bottom:1px solid #e4e7ec}
+.reset-btn{display:block;margin:1.25rem auto 0;padding:7px 22px;border:1px solid #d1d5db;border-radius:8px;background:transparent;color:#6b7280;font-family:inherit;font-size:13px;cursor:pointer;transition:all .15s}
+.reset-btn:hover{border-color:#378ADD;color:#378ADD}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Pharmacology Question Bank</h1>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('try')">Try by yourself</button>
+  <button class="tab" onclick="switchTab('answered')">Answered</button>
+</div>
+
+<div id="try-panel">
+  <div class="top-bar">
+    <select id="sel-try" onchange="filterExam('try')">
+      <option value="all">All exams (100 questions)</option>
+      <option value="0">Exam 1 — NSAIDs &amp; Paracetamol</option>
+      <option value="1">Exam 2 — NSAIDs Part 2</option>
+      <option value="2">Exam 3 — Opioids Group C</option>
+      <option value="3">Exam 4 — Opioids Part 2</option>
+      <option value="4">Exam 5 — Diabetes &amp; Glucocorticoids</option>
+    </select>
+    <div class="stats">
+      <span class="stat">✓ <b id="sc">0</b></span>
+      <span class="stat">✗ <b id="sw">0</b></span>
+    </div>
+    <div class="prog-wrap"><div class="prog-fill" id="prog"></div></div>
+    <span class="stat" id="stot">0/100</span>
+  </div>
+  <div id="try-quiz"></div>
+  <button class="reset-btn" onclick="resetTry()">↺ Reset</button>
+</div>
+
+<div id="answered-panel" style="display:none">
+  <div class="top-bar">
+    <select id="sel-ans" onchange="filterExam('answered')">
+      <option value="all">All exams (100 questions)</option>
+      <option value="0">Exam 1 — NSAIDs &amp; Paracetamol</option>
+      <option value="1">Exam 2 — NSAIDs Part 2</option>
+      <option value="2">Exam 3 — Opioids Group C</option>
+      <option value="3">Exam 4 — Opioids Part 2</option>
+      <option value="4">Exam 5 — Diabetes &amp; Glucocorticoids</option>
+    </select>
+  </div>
+  <div id="ans-quiz"></div>
+</div>
+
+</div>
+<script>
+const EXAMS=[
+ {name:"Exam 1 — NSAIDs & Paracetamol",qs:[
+  {q:"Paracetamol is safe in all of the following EXCEPT:",o:["Peptic ulcer","Bronchial asthma","Pregnancy","Paracetamol overdose (>10g)"],a:3},
+  {q:"Reye syndrome is associated with aspirin use in children under 20 years with:",o:["Bacterial pneumonia","Renal disease","Viral infections like chickenpox or influenza","Allergic reactions"],a:2},
+  {q:"Which NSAID is highly effective in dysmenorrhea?",o:["Aspirin","Ketorolac","Mefenamic acid","Sulindac"],a:2},
+  {q:"Which of the following is a selective COX-2 inhibitor?",o:["Aspirin","Indomethacin","Celecoxib","Ketorolac"],a:2},
+  {q:"Which NSAID should NOT be used for more than 5 days due to high risk of peptic ulcer, renal damage and cardiovascular accidents?",o:["Ibuprofen","Ketorolac","Celecoxib","Meloxicam"],a:1},
+  {q:"Codeine is preferred over morphine for:",o:["Severe cancer pain","Pulmonary edema","Dry cough and mild to moderate pain","Myocardial infarction pain"],a:2},
+  {q:"Aspirin large dose causes respiratory alkalosis followed by metabolic acidosis. The treatment strategy:",o:["Na-bicarbonate for alkalinization of urine","Na-bicarbonate for acidification","Vit C for alkalinization","Vit C for acidification"],a:0},
+  {q:"Ibuprofen is preferred in children because it has:",o:["Anti-platelet action","High analgesic action with fewer adverse effects","Stronger anti-inflammatory than aspirin","Central COX inhibition"],a:1},
+  {q:"COX-1 is described as a 'constitutive enzyme' because:",o:["It is induced only during inflammation","It is only found in renal tissue","It is expressed normally and responsible for physiological prostaglandin actions","It produces only thromboxane A2"],a:2},
+  {q:"Tramadol is contraindicated in patients with:",o:["Renal colic","Cancer pain","History of epilepsy","Postoperative pain"],a:2},
+  {q:"A 45-year-old with peptic ulcer history needs anti-inflammatory for osteoarthritis. Most appropriate?",o:["Aspirin","Celecoxib","Indomethacin","Ketorolac"],a:1},
+  {q:"A 6-year-old with influenza and fever. Which should be AVOIDED due to Reye syndrome risk?",o:["Paracetamol","Ibuprofen","Aspirin","Meloxicam"],a:2},
+  {q:"Patient ingests 12g paracetamol. Most appropriate antidote?",o:["Activated charcoal","Sodium bicarbonate","Vitamin K","N-acetylcysteine (NAC)"],a:3},
+  {q:"Which NSAID has higher concentration in synovial fluid than plasma?",o:["Diclofenac","Naproxen","Ibuprofen","Mefenamic acid"],a:0},
+  {q:"Primary mechanism of low-dose aspirin (75–150 mg/day) for cardiovascular prevention?",o:["Reduces cholesterol synthesis","Increases prostacyclin production","Enhances fibrinolysis","Decreases thromboxane A2 synthesis"],a:3},
+  {q:"Patient with acute gouty arthritis. Most effective NSAID?",o:["Ibuprofen","Aspirin","Indomethacin","Paracetamol"],a:2},
+  {q:"Which statement about paracetamol is CORRECT?",o:["It has potent anti-inflammatory action","It inhibits central COX (COX-3)","It inhibits COX in peripheral tissues","It causes significant GI adverse effects"],a:1},
+  {q:"Postoperative patient needs morphine-equivalent analgesia for 3 days. Which NSAID — NOT used for more than 5 days?",o:["Ketorolac","Celecoxib","Meloxicam","Ibuprofen"],a:0},
+  {q:"Pregnant woman needs pain management. Safest choice?",o:["Paracetamol","Indomethacin","Diclofenac","Ketorolac"],a:0},
+  {q:"Role of sodium bicarbonate in aspirin acute toxicity management?",o:["Treatment of hypokalemia","Treatment of dehydration","Acidification of urine","Alkalinization of urine and treatment of acidosis"],a:3}
+ ]},
+ {name:"Exam 2 — NSAIDs Part 2",qs:[
+  {q:"Regarding morphine contraindication, one of the following is NOT a contraindication:",o:["Pregnancy","Head injury","Labor","Sensory/severe pain"],a:3},
+  {q:"Morphine causes miosis by:",o:["Blocking nicotinic receptors","Stimulating the oculomotor nerve","Inhibiting the sympathetic nervous system","Blocking the optic nerve"],a:1},
+  {q:"Which NSAID is characterized by higher concentration in synovial fluid than plasma?",o:["Diclofenac","Naproxen","Ibuprofen","Mefenamic acid"],a:0},
+  {q:"Which of the following is an endogenous opioid?",o:["Naloxone","Methadone","Enkephalin","Tramadol"],a:2},
+  {q:"Which NSAID should NOT be used for more than 5 days?",o:["Ibuprofen","Ketorolac","Celecoxib","Meloxicam"],a:1},
+  {q:"Withdrawal manifestations of morphine addiction include all EXCEPT:",o:["Dysphoria","Hyperventilation","Hypoventilation","Mydriasis"],a:2},
+  {q:"Aspirin in high dose is CONTRAINDICATED during menstruation because it:",o:["Increases inflammation","Causes bleeding tendency","Is ineffective in uterine pain","Causes bronchoconstriction"],a:1},
+  {q:"Morphine is beneficial in acute pulmonary edema because it:",o:["Increases cardiac preload","Causes bronchoconstriction","Decreases anxiety","Stimulates the respiratory center"],a:2},
+  {q:"Primary mechanism of low-dose aspirin (75–150 mg/day) for cardiovascular events?",o:["Reduces cholesterol synthesis","Increases prostacyclin production","Decreases thromboxane A2 synthesis","Enhances fibrinolysis"],a:2},
+  {q:"Reye syndrome is associated with aspirin in children under 20 with:",o:["Bacterial pneumonia","Renal disease","Viral infections like chickenpox or influenza","Allergic reactions"],a:2},
+  {q:"70-year-old with chronic kidney disease. Safest pain choice?",o:["Paracetamol","Indomethacin","Diclofenac","Ketorolac"],a:0},
+  {q:"Meperidine differs from morphine in that it:",o:["Has stronger antitussive action","Used in renal/biliary colic","Has a longer duration of action","Causes more constipation"],a:1},
+  {q:"Morphine triad includes all of the following EXCEPT:",o:["Coma","Hypoventilation","Miosis","Mydriasis"],a:3},
+  {q:"Codeine is preferred over morphine for:",o:["Severe cancer pain","Pulmonary edema","Dry cough and mild to moderate pain","Myocardial infarction pain"],a:2},
+  {q:"Antidote for paracetamol toxicity?",o:["Vitamin K","Sodium bicarbonate","N-acetylcysteine (NAC)","Hemodialysis"],a:2},
+  {q:"Meloxicam shows relative selectivity toward COX-2. This makes it:",o:["Unsafe in patients with asthma","More safe than other non-selective NSAIDs in renal patients","Equivalent to aspirin in antiplatelet effect","Preferred for fever in children"],a:1},
+  {q:"Tramadol is contraindicated in patients with:",o:["Renal colic","Cancer pain","History of epilepsy","Postoperative pain"],a:2},
+  {q:"Ibuprofen is preferred in children because it has:",o:["Anti-platelet action","High analgesic action with fewer adverse effects","Stronger anti-inflammatory than aspirin","Central COX inhibition"],a:1},
+  {q:"Main mechanism of action of NSAIDs?",o:["Inhibition of phospholipase A2","Inhibition of cyclooxygenase (COX) → decreased PGs and TXA2","Activation of leukotriene receptors","Blockade of opioid receptors"],a:1},
+  {q:"Which statement about methadone is CORRECT?",o:["Shorter duration than morphine","More withdrawal manifestations than morphine","Used in opioid dependence due to longer duration and less withdrawal","Has antitussive action only"],a:2}
+ ]},
+ {name:"Exam 3 — Opioids Group C",qs:[
+  {q:"One of the following is NOT a morphine action:",o:["Nausea and vomiting","Hypothermia","Hyperventilation","Bronchoconstriction"],a:2},
+  {q:"Morphine is used for all the following pain, EXCEPT:",o:["Cancer pain","Itching","Myocardial infarction","Pulmonary edema"],a:1},
+  {q:"Morphine triad is:",o:["Hyperventilation, coma, miosis","Hypotension, hypothermia, tachycardia","Hyperventilation, coma, mydriasis","Hypoventilation, coma, miosis"],a:3},
+  {q:"The withdrawal manifestation of morphine is:",o:["Oliguria","Euphoria","Miosis","Dysphoria"],a:3},
+  {q:"Head injury is a morphine contraindication, due to:",o:["Hyperventilation, decrease CO2, decrease intracranial tension","Hypoventilation, increase CO2, increase intracranial tension","Hypoventilation, decrease CO2, decrease intracranial tension","Hyperventilation, increase CO2, decrease intracranial tension"],a:1},
+  {q:"One of the following opioids is used in renal and biliary colic:",o:["Codeine","Meperidine","Morphine","Naloxone"],a:1},
+  {q:"One of the following opioids is 100 times more potent than morphine:",o:["Hydromorphone","Meperidine","Fentanyl","Methadone"],a:2},
+  {q:"The following drug is used in treatment of opioid dependence:",o:["Codeine","Tramadol","Methadone","Naloxone"],a:2},
+  {q:"The following drug is antidote in case of opioid toxicity:",o:["Buprenorphine","Naloxone","Methadone","Tramadol"],a:1},
+  {q:"Regarding morphine contraindication, one of the following is NOT a contraindication:",o:["Pregnancy","Head injury","Labor","Emotional pain"],a:3}
+ ]},
+ {name:"Exam 4 — Opioids Part 2",qs:[
+  {q:"Morphine exerts its action by activation of:",o:["Nicotinic receptors","Kappa receptors (+ mu and delta)","Histaminergic receptors","Serotonin receptors"],a:1},
+  {q:"Which opioid euphoric action is:",o:["Inhibitory action","Stimulatory action","Toxic action","Addict action"],a:1},
+  {q:"Patient presents with coma, hypoventilation, and pinpoint pupils. Most appropriate treatment?",o:["N-acetylcysteine","Naloxone IV","Methadone oral","Buprenorphine sublingual"],a:1},
+  {q:"Morphine is used for treatment of all the following pain, EXCEPT:",o:["Itching","Cancer pain","Myocardial infarction","Pulmonary edema"],a:0},
+  {q:"Mechanism of action of tramadol includes:",o:["Mu receptor activation and inhibition of serotonin & NE reuptake","Only mu receptor activation","Only kappa receptor activation","Pure opioid antagonism"],a:0},
+  {q:"Which NSAID has the highest risk of inducing myocardial infarction, heart failure and stroke?",o:["Ibuprofen","Mefenamic acid","Diclofenac","Naproxen"],a:2},
+  {q:"Morphine triad is:",o:["Hyperventilation, coma, miosis","Hypotension, hypothermia, bradycardia","Hypoventilation, coma, miosis","Hypotension, hypothermia, tachycardia"],a:2},
+  {q:"Morphine triad includes all of the following EXCEPT:",o:["Coma","Hypoventilation","Miosis","Mydriasis"],a:3},
+  {q:"Meperidine differs from morphine in that it:",o:["Has stronger antitussive action","Has atropine-like actions and is used in renal/biliary colic","Has a longer duration of action","Causes more constipation"],a:1},
+  {q:"Which of the following is NOT a contraindication for morphine?",o:["Head injury","Biliary colic","Severe pain","Bronchial asthma"],a:2}
+ ]},
+ {name:"Exam 5 — Diabetes & Glucocorticoids",qs:[
+  {q:"A major limitation of sulfonylurea therapy:",o:["Risk of hypoglycemia, weight gain, and β-cell exhaustion","It cannot be given orally","It requires daily injections","It only works with Type-I diabetes"],a:0},
+  {q:"Which metabolic pathways are primarily affected in diabetes mellitus?",o:["Carbohydrate metabolism only","Lipid metabolism only","Carbohydrate, lipid, and protein metabolism","Nucleic acid metabolism"],a:2},
+  {q:"Type-II diabetes mellitus is characterized by:",o:["Absolute insulin deficiency","Insulin resistance and relative insulin deficiency","Early onset before age 10","Lean body weight"],a:1},
+  {q:"Key advantage of metformin over sulfonylureas:",o:["Stimulates more insulin secretion","Is more potent at lowering HbA1c","Does not cause hypoglycemia or weight gain","Works only in Type-I diabetes"],a:2},
+  {q:"Which of the following best describes impaired wound healing in diabetes?",o:["It is due to insulin excess","It is a macrovascular complication","It only occurs in Type-I diabetes","It results from increased infection risk"],a:3},
+  {q:"Which of the following insulin preparations is used in diabetic ketoacidosis?",o:["Insulin lispro","Insulin glargine","Regular soluble insulin","NPH insulin"],a:2},
+  {q:"Which of the following is NOT a classic feature of diabetes mellitus?",o:["Bradycardia","Polyuria","Polydipsia","Polyphagia"],a:0},
+  {q:"Thiazides antagonize the hypoglycemic effect of sulfonylurea by:",o:["Increasing insulin synthesis","Opening ATP-sensitive K+ channels, reducing insulin release","Blocking glucagon secretion","Inhibiting glucose reabsorption"],a:1},
+  {q:"Rapid-acting insulin analogs such as Lispro are characterized by:",o:["Delayed onset and long duration","No peak effect and duration of 18–24 hours","Can only be given IV","Administered just before meals"],a:3},
+  {q:"In a conscious hypoglycemic patient, the immediate treatment is:",o:["IV 50% glucose","IM glucagon","Oral sweet drink or snack","IV adrenaline"],a:2},
+  {q:"The HPA axis stands for:",o:["Hepatic-Pulmonary-Adrenal axis","Hypothalamic-Pituitary-Anterior axis","Hypothalamic-Peripheral-Adrenal axis","Hypothalamic-Pituitary-Adrenal axis"],a:3},
+  {q:"Glucocorticoids are contraindicated in peptic ulcer disease because they:",o:["Stimulate protective prostaglandins PGE2 and prostacyclin I2","Decrease prostaglandins PGE2 and prostacyclin I2 which protect the stomach lining","Increase gastric mucosal defense","Reduce gastric acid secretion"],a:1},
+  {q:"Which glucocorticoid has the highest anti-inflammatory potency?",o:["Hydrocortisone","Prednisolone","Cortisone","Dexamethasone"],a:3},
+  {q:"Glucocorticoid use in early pregnancy may cause:",o:["Neural tube defects","Cardiac septal defects","Cleft palate","Limb reduction defects"],a:2},
+  {q:"Moon face in Cushing's syndrome is due to:",o:["Increased protein synthesis","Increased muscle mass in the face","Water retention only","Redistribution of fat (increased lipolysis with central fat deposition)"],a:3},
+  {q:"Glucocorticoids inhibit inflammation by inhibiting phospholipase A2, which leads to:",o:["Increased prostaglandin and leukotriene synthesis","Decreased prostaglandin and leukotriene synthesis","Increased cytokine production","Enhanced vascular permeability"],a:1},
+  {q:"Glucocorticoids affect calcium metabolism by:",o:["Increasing calcium absorption and decreasing bone resorption","Decreasing calcium absorption and increasing bone resorption","Having no effect on calcium metabolism","Increasing parathyroid hormone levels"],a:1},
+  {q:"Which glucocorticoid is used in lung maturation?",o:["Betamethasone","Prednisolone","Methylprednisolone","Hydrocortisone"],a:0},
+  {q:"Glucocorticoids are indicated in all the following EXCEPT:",o:["Viral infection","Adrenal insufficiency","Rheumatoid arthritis","Organ transplant rejection prevention"],a:0},
+  {q:"Exogenous glucocorticoids, when used long-term, cause:",o:["Suppression of the HPA axis and adrenal suppression","Adrenal hyperplasia","Increased ACTH secretion","Enhanced cortisol production"],a:0}
+ ]}
+];
+
+const KEYS=['A','B','C','D'];
+const tryState={correct:0,wrong:0,answered:new Set(),filter:'all'};
+const ansFilter={filter:'all'};
+
+function allQs(){
+  let r=[];
+  EXAMS.forEach((ex,ei)=>ex.qs.forEach((q,qi)=>r.push({...q,ei,qi,gid:`${ei}-${qi}`})));
+  return r;
+}
+function visibleQs(filter){
+  const all=allQs();
+  return filter==='all'?all:all.filter(q=>q.ei==filter);
+}
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('active',(i===0&&t==='try')||(i===1&&t==='answered')));
+  document.getElementById('try-panel').style.display=t==='try'?'':'none';
+  document.getElementById('answered-panel').style.display=t==='answered'?'':'none';
+}
+
+function filterExam(panel){
+  if(panel==='try'){
+    tryState.filter=document.getElementById('sel-try').value;
+    renderTry();
+  } else {
+    ansFilter.filter=document.getElementById('sel-ans').value;
+    renderAnswered();
+  }
+}
+
+function renderTry(){
+  const qs=visibleQs(tryState.filter);
+  const c=document.getElementById('try-quiz');
+  c.innerHTML='';
+  let lastEx=-1;
+  qs.forEach((item,idx)=>{
+    if(tryState.filter==='all'&&item.ei!==lastEx){
+      lastEx=item.ei;
+      const s=document.createElement('div');
+      s.className='sec-title';
+      s.textContent=EXAMS[item.ei].name;
+      c.appendChild(s);
+    }
+    const card=document.createElement('div');
+    card.className='q-card';
+    const optsHTML=item.o.map((opt,oi)=>`
+      <button class="opt" id="to-${item.gid}-${oi}" onclick="pick('${item.gid}',${oi})" ${tryState.answered.has(item.gid)?'disabled':''}>
+        <span class="opt-key">${KEYS[oi]}</span><span class="opt-txt">${opt}</span>
+      </button>`).join('');
+    card.innerHTML=`<div class="q-top"><div class="q-badge">${idx+1}</div><div class="q-text">${item.q}</div></div><div class="opts">${optsHTML}</div><div class="fb" id="tfb-${item.gid}"></div>`;
+    c.appendChild(card);
+    if(tryState.answered.has(item.gid)) restoreTry(item);
+  });
+  updateBar();
+}
+
+function restoreTry(item){
+  const chosen=tryState[item.gid];
+  if(chosen==null) return;
+  applyTry(item.gid,chosen,item.a);
+}
+
+function pick(gid,chosen){
+  if(tryState.answered.has(gid)) return;
+  tryState.answered.add(gid);
+  const item=allQs().find(q=>q.gid===gid);
+  tryState[gid]=chosen;
+  applyTry(gid,chosen,item.a);
+  if(chosen===item.a) tryState.correct++;
+  else tryState.wrong++;
+  updateBar();
+}
+
+function applyTry(gid,chosen,correct){
+  for(let i=0;i<4;i++){
+    const btn=document.getElementById(`to-${gid}-${i}`);
+    if(!btn) continue;
+    btn.disabled=true;
+    if(i===chosen&&chosen===correct) btn.classList.add('s-correct');
+    else if(i===chosen&&chosen!==correct) btn.classList.add('s-wrong');
+    else if(i===correct&&chosen!==correct) btn.classList.add('s-reveal');
+  }
+  const fb=document.getElementById(`tfb-${gid}`);
+  if(fb){
+    fb.textContent=chosen===correct?'Correct!':'Wrong — correct answer: '+KEYS[correct];
+    fb.className='fb show '+(chosen===correct?'ok':'bad');
+  }
+}
+
+function updateBar(){
+  const qs=visibleQs(tryState.filter);
+  const total=qs.length;
+  const answered=qs.filter(q=>tryState.answered.has(q.gid)).length;
+  const correct=qs.filter(q=>tryState.answered.has(q.gid)&&tryState[q.gid]===q.a).length;
+  const wrong=answered-correct;
+  document.getElementById('sc').textContent=correct;
+  document.getElementById('sw').textContent=wrong;
+  document.getElementById('stot').textContent=`${answered}/${total}`;
+  document.getElementById('prog').style.width=`${total?Math.round(answered/total*100):0}%`;
+}
+
+function resetTry(){
+  allQs().forEach(q=>{tryState.answered.delete(q.gid);delete tryState[q.gid];});
+  tryState.correct=0;tryState.wrong=0;
+  renderTry();
+}
+
+function renderAnswered(){
+  const qs=visibleQs(ansFilter.filter);
+  const c=document.getElementById('ans-quiz');
+  c.innerHTML='';
+  let lastEx=-1;
+  qs.forEach((item,idx)=>{
+    if(ansFilter.filter==='all'&&item.ei!==lastEx){
+      lastEx=item.ei;
+      const s=document.createElement('div');
+      s.className='sec-title';
+      s.textContent=EXAMS[item.ei].name;
+      c.appendChild(s);
+    }
+    const card=document.createElement('div');
+    card.className='q-card';
+    const optsHTML=item.o.map((opt,oi)=>`
+      <button class="opt ${oi===item.a?'s-correct':''}" disabled>
+        <span class="opt-key">${KEYS[oi]}</span><span class="opt-txt">${opt}</span>
+      </button>`).join('');
+    card.innerHTML=`<div class="q-top"><div class="q-badge">${idx+1}</div><div class="q-text">${item.q}</div></div><div class="opts">${optsHTML}</div>`;
+    c.appendChild(card);
+  });
+}
+
+renderTry();
+renderAnswered();
+</script>
+</body>
+</html>
